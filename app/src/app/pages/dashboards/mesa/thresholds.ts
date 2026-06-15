@@ -17,10 +17,7 @@ export type KpiKey =
 
 export type Status = "green" | "yellow" | "red" | "neutral";
 
-export type ThresholdGroup =
-  | "Principales"
-  | "Proxies de calidad"
-  | "Capacidad operativa";
+export type ThresholdGroup = "Señales críticas" | "Calidad operativa";
 
 export interface Threshold {
   label: string;
@@ -34,33 +31,9 @@ export interface Threshold {
 export type ThresholdMap = Record<KpiKey, Threshold>;
 
 export const DEFAULT_THRESHOLDS: ThresholdMap = {
-  slaResolucion: {
-    label: "SLA resolución",
-    group: "Principales",
-    direction: "higher",
-    target: META_SLA,
-    critical: 80,
-    unit: "%",
-  },
-  fcr: {
-    label: "FCR · N1",
-    group: "Principales",
-    direction: "higher",
-    target: 75,
-    critical: 65,
-    unit: "%",
-  },
-  precisionDiagnostico: {
-    label: "Precisión diagnóstico",
-    group: "Principales",
-    direction: "higher",
-    target: 95,
-    critical: 90,
-    unit: "%",
-  },
   slaRespuesta: {
     label: "SLA respuesta",
-    group: "Proxies de calidad",
+    group: "Señales críticas",
     direction: "higher",
     target: 90,
     critical: 80,
@@ -68,15 +41,39 @@ export const DEFAULT_THRESHOLDS: ThresholdMap = {
   },
   tiempoRespuesta: {
     label: "Tiempo respuesta",
-    group: "Principales",
+    group: "Señales críticas",
     direction: "lower",
     target: 2,
     critical: 4,
     unit: "h",
   },
+  fcr: {
+    label: "FCR · N1",
+    group: "Señales críticas",
+    direction: "higher",
+    target: 75,
+    critical: 65,
+    unit: "%",
+  },
+  precisionDiagnostico: {
+    label: "Precisión diagnóstico",
+    group: "Señales críticas",
+    direction: "higher",
+    target: 95,
+    critical: 90,
+    unit: "%",
+  },
+  slaResolucion: {
+    label: "SLA resolución",
+    group: "Calidad operativa",
+    direction: "higher",
+    target: META_SLA,
+    critical: 80,
+    unit: "%",
+  },
   reruteoLateral: {
     label: "Re-ruteo lateral",
-    group: "Proxies de calidad",
+    group: "Calidad operativa",
     direction: "lower",
     target: 4,
     critical: 6,
@@ -84,7 +81,7 @@ export const DEFAULT_THRESHOLDS: ThresholdMap = {
   },
   backlog: {
     label: "Backlog abierto",
-    group: "Capacidad operativa",
+    group: "Calidad operativa",
     direction: "lower",
     target: 150,
     critical: 200,
@@ -92,7 +89,7 @@ export const DEFAULT_THRESHOLDS: ThresholdMap = {
   },
   mttr: {
     label: "MTTR ponderado",
-    group: "Capacidad operativa",
+    group: "Calidad operativa",
     direction: "lower",
     target: 12,
     critical: 15,
@@ -100,7 +97,7 @@ export const DEFAULT_THRESHOLDS: ThresholdMap = {
   },
   escalamientosPct: {
     label: "Escalamientos %",
-    group: "Capacidad operativa",
+    group: "Calidad operativa",
     direction: "lower",
     target: 15,
     critical: 20,

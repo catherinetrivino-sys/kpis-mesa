@@ -16,22 +16,18 @@ import { DEFAULT_THRESHOLDS } from "../thresholds";
 import type { KpiKey, ThresholdGroup, ThresholdMap } from "../thresholds";
 
 const ORDER: KpiKey[] = [
-  "slaResolucion",
+  "slaRespuesta",
   "tiempoRespuesta",
   "fcr",
   "precisionDiagnostico",
-  "slaRespuesta",
+  "slaResolucion",
   "reruteoLateral",
   "backlog",
   "mttr",
   "escalamientosPct",
 ];
 
-const GROUPS: ThresholdGroup[] = [
-  "Principales",
-  "Proxies de calidad",
-  "Capacidad operativa",
-];
+const GROUPS: ThresholdGroup[] = ["Señales críticas", "Calidad operativa"];
 
 interface ThresholdDrawerProps {
   isOpen: boolean;

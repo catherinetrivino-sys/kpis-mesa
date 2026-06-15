@@ -1,6 +1,7 @@
 // Panel base: Card de Tailux con cabecera (eyebrow / título / caption / leyenda).
+// Con `bare` se renderiza sin card (gráficos "flotando"), conservando la cabecera.
 
-import type { ReactNode } from "react";
+import type { ElementType, ReactNode } from "react";
 import clsx from "clsx";
 
 import { Card } from "@/components/ui";
@@ -14,6 +15,8 @@ interface PanelProps {
   children?: ReactNode;
   className?: string;
   bodyClassName?: string;
+  /** Sin card: contenedor plano (para gráficos flotantes). */
+  bare?: boolean;
 }
 
 export function Panel({
@@ -24,9 +27,15 @@ export function Panel({
   children,
   className,
   bodyClassName,
+  bare = false,
 }: PanelProps) {
+  const Wrapper: ElementType = bare ? "div" : Card;
+  const wrapperProps = bare
+    ? { className: clsx("flex flex-col", className) }
+    : { skin: "shadow" as const, className: clsx("flex flex-col p-4", className) };
+
   return (
-    <Card skin="shadow" className={clsx("flex flex-col p-4", className)}>
+    <Wrapper {...wrapperProps}>
       {eyebrow ? (
         <p className="text-tiny mb-3 font-semibold tracking-wider text-gray-400 uppercase dark:text-dark-300">
           {eyebrow}
@@ -48,7 +57,7 @@ export function Panel({
         </div>
       ) : null}
       <div className={clsx("min-w-0", bodyClassName)}>{children}</div>
-    </Card>
+    </Wrapper>
   );
 }
 

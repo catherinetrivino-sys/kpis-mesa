@@ -6,7 +6,7 @@ import type { ComponentType, ReactNode } from "react";
 import { useMemo, useState } from "react";
 import {
   BoltIcon,
-  CheckBadgeIcon,
+  ChatBubbleLeftRightIcon,
   ClockIcon,
   Cog6ToothIcon,
   CursorArrowRaysIcon,
@@ -366,25 +366,25 @@ export default function DashboardMesa() {
                     info="Tickets recibidos en el periodo (volumen de demanda)."
                   />
                   <KpiCard
-                    label="SLA resolución"
-                    value={fmtPct(d.slaResolucion)}
-                    icon={CheckBadgeIcon}
+                    label="SLA respuesta"
+                    value={fmtPct(d.slaRespuesta)}
+                    icon={ChatBubbleLeftRightIcon}
                     tabs={[
                       {
-                        id: "sla",
-                        tabLabel: "SLA resolución",
-                        value: fmtPct(d.slaResolucion),
-                        icon: CheckBadgeIcon,
-                        status: st.sla,
-                        sparkColor: STATUS_TOKENS[st.sla].hex,
-                        spark: serieKpi("slaResolucion", primaryPeriod),
-                        info: "% de casos resueltos dentro del SLA (objetivo/crítico configurables).",
+                        id: "slaResp",
+                        tabLabel: "SLA respuesta",
+                        value: fmtPct(d.slaRespuesta),
+                        icon: ChatBubbleLeftRightIcon,
+                        status: st.slaResp,
+                        sparkColor: STATUS_TOKENS[st.slaResp].hex,
+                        spark: serieKpi("slaRespuesta", primaryPeriod),
+                        info: "% de tickets cuya primera respuesta cumple el SLA de respuesta comprometido.",
                         ...metricParts({
-                          cur: d.slaResolucion,
-                          reference: r?.slaResolucion ?? null,
+                          cur: d.slaRespuesta,
+                          reference: r?.slaRespuesta ?? null,
                           fmt: (n) => fmtPct(n),
                           kind: "points",
-                          refText: `meta ${slaTarget}%`,
+                          refText: `meta ${thresholds.slaRespuesta.target}%`,
                           isCompare,
                           aLabel,
                         }),
@@ -449,109 +449,118 @@ export default function DashboardMesa() {
                 </div>
               </Panel>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <Panel eyebrow="Calidad de la mesa · proxies">
-                  <StatRow label="SLA respuesta" status={st.slaResp}>
-                    <RowValue
-                      cur={d.slaRespuesta}
-                      reference={r?.slaRespuesta ?? null}
-                      isCompare={isCompare}
-                      fmt={(n) => fmtPct(n)}
-                      kind="points"
-                    />
-                  </StatRow>
-                  <StatRow label="FCR · N1" status={st.fcr}>
-                    <RowValue
-                      cur={d.fcr}
-                      reference={r?.fcr ?? null}
-                      isCompare={isCompare}
-                      fmt={(n) => fmtPct(n)}
-                      kind="points"
-                    />
-                  </StatRow>
-                  <StatRow label="Re-ruteo lateral" status={st.reruteo}>
-                    <RowValue
-                      cur={d.reruteoLateral}
-                      reference={r?.reruteoLateral ?? null}
-                      isCompare={isCompare}
-                      fmt={(n) => fmtPct(n, 1)}
-                      kind="points"
-                      dec={1}
-                      lowerBetter
-                    />
-                  </StatRow>
-                  <StatRow label="CSAT">
-                    {d.csat == null ? (
-                      <span className="font-normal text-gray-400 dark:text-dark-300">
-                        — <span className="text-xs">encuesta</span>
+              <Panel eyebrow="Calidad operativa">
+                <div className="mt-2 grid grid-cols-1 gap-x-8 sm:grid-cols-2">
+                  <div>
+                    <StatRow
+                      label="SLA resolución"
+                      status={st.sla}
+                      info="% de tickets resueltos dentro del SLA comprometido."
+                    >
+                      <RowValue
+                        cur={d.slaResolucion}
+                        reference={r?.slaResolucion ?? null}
+                        isCompare={isCompare}
+                        fmt={(n) => fmtPct(n)}
+                        kind="points"
+                      />
+                    </StatRow>
+                    <StatRow
+                      label="Re-ruteo lateral"
+                      status={st.reruteo}
+                      info="% de tickets que rebotan lateralmente entre niveles del mismo escalón (señal de imprecisión en el diagnóstico inicial)."
+                    >
+                      <RowValue
+                        cur={d.reruteoLateral}
+                        reference={r?.reruteoLateral ?? null}
+                        isCompare={isCompare}
+                        fmt={(n) => fmtPct(n, 1)}
+                        kind="points"
+                        dec={1}
+                        lowerBetter
+                      />
+                    </StatRow>
+                    <StatRow
+                      label="Tickets resueltos"
+                      info="Tickets cerrados en el periodo y su % sobre los recibidos."
+                    >
+                      {isCompare && r ? (
+                        <>
+                          <span className="font-normal text-gray-400 dark:text-dark-300">
+                            {fmtInt(r.resueltos)}
+                          </span>{" "}
+                          <span className="text-gray-300 dark:text-dark-400">
+                            →
+                          </span>{" "}
+                        </>
+                      ) : null}
+                      {fmtInt(d.resueltos)}{" "}
+                      <span className="text-xs font-normal text-gray-400 dark:text-dark-300">
+                        {pctOf(d.resueltos, d.recibidos)}%
                       </span>
-                    ) : (
-                      fmtPct(d.csat, 1)
-                    )}
-                  </StatRow>
-                </Panel>
-
-                <Panel eyebrow="Capacidad operativa">
-                  <StatRow label="Resueltos">
-                    {isCompare && r ? (
-                      <>
-                        <span className="font-normal text-gray-400 dark:text-dark-300">
-                          {fmtInt(r.resueltos)}
-                        </span>{" "}
-                        <span className="text-gray-300 dark:text-dark-400">
-                          →
-                        </span>{" "}
-                      </>
-                    ) : null}
-                    {fmtInt(d.resueltos)}{" "}
-                    <span className="text-xs font-normal text-gray-400 dark:text-dark-300">
-                      {pctOf(d.resueltos, d.recibidos)}%
-                    </span>
-                  </StatRow>
-                  <StatRow label="Backlog abierto" status={st.backlog}>
-                    <RowValue
-                      cur={d.backlog}
-                      reference={r?.backlog ?? null}
-                      isCompare={isCompare}
-                      fmt={fmtInt}
-                      kind="absolute"
-                      lowerBetter
-                    />
-                  </StatRow>
-                  <StatRow label="MTTR ponderado" status={st.mttr}>
-                    <RowValue
-                      cur={d.mttr}
-                      reference={r?.mttr ?? null}
-                      isCompare={isCompare}
-                      fmt={fmtHrs}
-                      kind="absolute"
-                      dec={1}
-                      lowerBetter
-                    />
-                  </StatRow>
-                  <StatRow label="Escalamientos post." status={st.escal}>
-                    {isCompare && r ? (
-                      <>
-                        <span className="font-normal text-gray-400 dark:text-dark-300">
-                          {fmtInt(r.escalamientos)}
-                        </span>{" "}
-                        <span className="text-gray-300 dark:text-dark-400">
-                          →
-                        </span>{" "}
-                      </>
-                    ) : null}
-                    {fmtInt(d.escalamientos)}{" "}
-                    <span className="text-xs font-normal text-gray-400 dark:text-dark-300">
-                      {fmtNum(escalPct, 1)}%
-                    </span>
-                  </StatRow>
-                </Panel>
-              </div>
+                    </StatRow>
+                  </div>
+                  <div>
+                    <StatRow
+                      label="Backlog (sin cierre)"
+                      status={st.backlog}
+                      info="Tickets que siguen abiertos (sin cierre) al final del periodo."
+                    >
+                      <RowValue
+                        cur={d.backlog}
+                        reference={r?.backlog ?? null}
+                        isCompare={isCompare}
+                        fmt={fmtInt}
+                        kind="absolute"
+                        lowerBetter
+                      />
+                    </StatRow>
+                    <StatRow
+                      label="MTTR ponderado"
+                      status={st.mttr}
+                      info="Tiempo medio de resolución, ponderado por la prioridad de los tickets."
+                    >
+                      <RowValue
+                        cur={d.mttr}
+                        reference={r?.mttr ?? null}
+                        isCompare={isCompare}
+                        fmt={fmtHrs}
+                        kind="absolute"
+                        dec={1}
+                        lowerBetter
+                      />
+                    </StatRow>
+                    <StatRow
+                      label="Escalamiento post."
+                      status={st.escal}
+                      info="Tickets que cambiaron de nivel tras la asignación inicial, y su % sobre los recibidos."
+                    >
+                      {isCompare && r ? (
+                        <>
+                          <span className="font-normal text-gray-400 dark:text-dark-300">
+                            {fmtInt(r.escalamientos)}
+                          </span>{" "}
+                          <span className="text-gray-300 dark:text-dark-400">
+                            →
+                          </span>{" "}
+                        </>
+                      ) : null}
+                      {fmtInt(d.escalamientos)}{" "}
+                      <span className="text-xs font-normal text-gray-400 dark:text-dark-300">
+                        {fmtNum(escalPct, 1)}%
+                      </span>
+                    </StatRow>
+                  </div>
+                </div>
+              </Panel>
             </div>
 
-            {/* Columna derecha: Tipo de requerimiento (arriba) + Canal de ingreso */}
-            <div className="flex flex-col gap-5">
+            {/* Columna derecha: gráficos "flotando" (sin card), divididos por una
+                línea tenue; la columna calza en altura con la de KPIs. */}
+            <div className="flex h-full flex-col">
               <Panel
+                bare
+                className="flex-1 justify-center pb-6"
                 title="Tipo de requerimiento"
                 caption={`Incidentes vs peticiones · ${ETIQUETAS_MES[primaryPeriod]}`}
                 legend={
@@ -585,7 +594,11 @@ export default function DashboardMesa() {
                 />
               </Panel>
 
+              <div className="border-t border-gray-200/70 dark:border-dark-600/60" />
+
               <Panel
+                bare
+                className="flex-1 justify-center pt-6"
                 title="Canal de ingreso"
                 caption="Correo electrónico vs central telefónica"
                 legend={
