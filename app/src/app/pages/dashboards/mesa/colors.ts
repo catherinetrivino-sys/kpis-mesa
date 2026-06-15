@@ -7,7 +7,7 @@ export const CHART = {
   meta: "#FF4F1A",
   fcr: "#10b981",
   telefono: "#10b981",
-  incidentes: "#F59200", // --color-warning de Tailux
-  peticiones: "#7C6CF0", // violeta
+  incidentes: "#22d4c6f3", // --color-warning de Tailux
+  peticiones: "#b75ece", // violeta
   ref: "#94A3B8", // slate-400 (mes de referencia en barras agrupadas)
 } as const;
