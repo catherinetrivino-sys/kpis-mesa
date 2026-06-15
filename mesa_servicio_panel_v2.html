@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mesa de Servicio · Panel de Control</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root{
+    --bg:#f4f5f7; --surface:#ffffff; --line:#e6e8ec;
+    --text:#1f2430; --muted:#6b7280; --hint:#9aa1ad;
+    --accent:#2f6bd6; --accent-soft:#e8f0fc;
+    --good:#1d9e75; --good-soft:#e3f5ee;
+    --warn:#b9770b; --warn-soft:#fbeede;
+    --bad:#d64545; --bad-soft:#fbe9e9;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;font-size:14px;line-height:1.45;}
+  .wrap{max-width:1280px;margin:0 auto;padding:16px 22px 40px;}
+  header.bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px;}
+  .ttl{font-size:19px;font-weight:600;letter-spacing:-0.01em;}
+  .sub{font-size:12.5px;color:var(--muted);}
+  .controls{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  select{font-family:inherit;font-size:12.5px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;}
+  .badge{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--accent);background:var(--accent-soft);padding:6px 11px;border-radius:8px;font-weight:500;}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--good);display:inline-block;}
+
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);}
+  .seg-btn{font-family:inherit;font-size:12.5px;border:0;background:transparent;color:var(--muted);padding:7px 12px;cursor:pointer;}
+  .seg-btn.is-active{background:var(--accent-soft);color:var(--accent);font-weight:600;}
+  .cmp{display:inline-flex;align-items:center;gap:7px;}
+  .cmp-vs{font-size:12px;color:var(--hint);}
+  [hidden]{display:none !important;}
+
+  .fold{display:grid;grid-template-columns:1.42fr 1fr;gap:16px;align-items:start;}
+  @media(max-width:920px){.fold{grid-template-columns:1fr;}}
+  .col{display:flex;flex-direction:column;gap:14px;}
+
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;}
+  .ph{font-size:11px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--hint);margin:0 0 11px;}
+  .ph .reg{text-transform:none;letter-spacing:0;font-weight:400;color:var(--hint);}
+
+  .kgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .kpi{border-left:4px solid transparent;padding-left:11px;}
+  .kpi.alert{border-left-color:var(--bad);}
+  .kpi.ok{border-left-color:var(--good);}
+  .kpi .label{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;flex-wrap:wrap;}
+  .kpi .val{font-size:26px;font-weight:600;letter-spacing:-0.02em;margin:3px 0 1px;}
+  .kpi .delta{font-size:11.5px;font-weight:500;}
+  .up-good,.down-good{color:var(--good);}
+  .down-bad,.up-bad{color:var(--bad);}
+  .neutral{color:var(--muted);font-weight:400;}
+  .pill{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:20px;}
+  .pill.bad{background:var(--bad-soft);color:var(--bad);}
+  .pill.warn{background:var(--warn-soft);color:var(--warn);}
+  .pill.muted{background:#eef0f3;color:var(--muted);}
+
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:520px){.duo{grid-template-columns:1fr;}}
+  .row{display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid var(--line);}
+  .row:last-child{border-bottom:none;}
+  .row .k{font-size:12.5px;color:var(--muted);}
+  .row .v{font-size:14px;font-weight:600;}
+  .row .v small{font-weight:500;font-size:11px;margin-left:5px;}
+
+  h3{font-size:13.5px;font-weight:600;margin:0 0 2px;}
+  .cap{font-size:11.5px;color:var(--muted);margin:0 0 9px;}
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:8px;font-size:11.5px;color:var(--muted);}
+  .legend span{display:flex;align-items:center;gap:5px;}
+  .legend small{margin-left:3px;font-weight:600;}
+  .sw{width:10px;height:10px;border-radius:3px;display:inline-block;}
+  .chartbox{position:relative;width:100%;}
+
+  .below{margin-top:14px;}
+  .bgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+  @media(max-width:920px){.bgrid{grid-template-columns:1fr;}}
+  .note{font-size:11.5px;color:var(--hint);margin-top:10px;padding:9px 12px;background:#fbfbfc;border:1px dashed var(--line);border-radius:8px;}
+  .foldhint{font-size:11px;color:var(--hint);text-align:center;margin:18px 0 8px;letter-spacing:0.04em;text-transform:uppercase;}
+  footer{margin-top:22px;font-size:11px;color:var(--hint);text-align:center;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="bar">
+    <div>
+      <div class="ttl">Mesa de Servicio · Panel de control</div>
+      <div class="sub">Calidad y capacidad operativa — comparación mensual</div>
+    </div>
+    <div class="controls">
+      <div class="seg" role="tablist" aria-label="Modo de comparación">
+        <button type="button" class="seg-btn is-active" data-modo="actual" role="tab" aria-selected="true">Estado actual</button>
+        <button type="button" class="seg-btn" data-modo="comparar" role="tab" aria-selected="false">Comparar</button>
+      </div>
+      <select id="selPeriodo" aria-label="Periodo"></select>
+      <span class="cmp" hidden>
+        <select id="selA" aria-label="Periodo a comparar"></select>
+        <span class="cmp-vs">vs</span>
+        <select id="selB" aria-label="Periodo base"></select>
+      </span>
+      <span class="badge"><span class="dot"></span>Redmine · datos de prueba</span>
+    </div>
+  </header>
+
+  <div class="fold">
+
+    <div class="col">
+      <div class="panel">
+        <p class="ph">Resumen — señales críticas</p>
+        <div class="kgrid">
+          <div class="kpi ok" data-kpi="recibidos">
+            <div class="label">Requerimientos recibidos</div>
+            <div class="val"></div>
+            <div class="delta"></div>
+          </div>
+          <div class="kpi alert" data-kpi="slaResolucion">
+            <div class="label">SLA resolución <span class="pill bad" data-pill="sla">Atención</span></div>
+            <div class="val"></div>
+            <div class="delta"></div>
+          </div>
+          <div class="kpi ok" data-kpi="fcr">
+            <div class="label">FCR · resuelto en N1</div>
+            <div class="val"></div>
+            <div class="delta"></div>
+          </div>
+          <div class="kpi ok" data-kpi="precisionDiagnostico">
+            <div class="label">Precisión diagnóstico inicial</div>
+            <div class="val"></div>
+            <div class="delta"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="duo">
+        <div class="panel">
+          <p class="ph">Calidad de la mesa <span class="reg">· proxies</span></p>
+          <div class="row"><span class="k">SLA respuesta</span><span class="v" data-row="slaRespuesta"></span></div>
+          <div class="row"><span class="k">FCR · N1</span><span class="v" data-row="fcrN1"></span></div>
+          <div class="row"><span class="k">Re-ruteo lateral</span><span class="v" data-row="reruteo"></span></div>
+          <div class="row"><span class="k">CSAT</span><span class="v" data-row="csat"></span></div>
+        </div>
+        <div class="panel">
+          <p class="ph">Capacidad operativa</p>
+          <div class="row"><span class="k">Resueltos</span><span class="v" data-row="resueltos"></span></div>
+          <div class="row"><span class="k">Backlog abierto</span><span class="v" data-row="backlog"></span></div>
+          <div class="row"><span class="k">MTTR ponderado</span><span class="v" data-row="mttr"></span></div>
+          <div class="row"><span class="k">Escalamientos post.</span><span class="v" data-row="escalamientos"></span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="panel">
+        <h3>Tipo de requerimiento</h3>
+        <p class="cap" data-cap="tipo">Incidentes vs peticiones</p>
+        <div class="legend">
+          <span><span class="sw" style="background:#d85a30"></span>Incidentes · <span data-leg="tipo-inc"></span></span>
+          <span><span class="sw" style="background:#6b63cf"></span>Peticiones · <span data-leg="tipo-pet"></span></span>
+        </div>
+        <div class="chartbox" style="height:184px"><canvas id="chTipo" role="img" aria-label="Tipo de requerimiento: incidentes vs peticiones"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Canal de ingreso</h3>
+        <p class="cap">Correo electrónico vs central telefónica</p>
+        <div class="legend">
+          <span><span class="sw" style="background:#2f6bd6"></span>Correo · <span data-leg="canal-correo"></span></span>
+          <span><span class="sw" style="background:#1d9e75"></span>Teléfono · <span data-leg="canal-tel"></span></span>
+        </div>
+        <div class="chartbox" style="height:158px"><canvas id="chCanal" role="img" aria-label="Distribución de canal de ingreso: correo vs teléfono"></canvas></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="foldhint">— detalle (bajo el fold) —</div>
+
+  <div class="below">
+    <div class="bgrid">
+      <div class="panel">
+        <h3>Distribución por modelo de ticket</h3>
+        <p class="cap">N1 primer nivel · N2 terreno · N3 desarrollo — % del total</p>
+        <div class="legend">
+          <span><span class="sw" style="background:#9aa1ad"></span><span data-leg="modelo-ref"></span></span>
+          <span><span class="sw" style="background:#2f6bd6"></span><span data-leg="modelo-cur"></span></span>
+        </div>
+        <div class="chartbox" style="height:210px"><canvas id="chModelo" role="img" aria-label="Distribución por modelo de ticket N1 N2 N3, comparación de dos periodos"></canvas></div>
+      </div>
+      <div class="panel">
+        <h3>Cumplimiento SLA por prioridad</h3>
+        <p class="cap" data-cap="sla">Junio 2026 · meta 90%</p>
+        <div class="legend">
+          <span><span class="sw" style="background:#1d9e75"></span>Cumple meta</span>
+          <span><span class="sw" style="background:#d64545"></span>Bajo meta</span>
+        </div>
+        <div class="chartbox" style="height:210px"><canvas id="chSla" role="img" aria-label="Cumplimiento de SLA por prioridad P1 a P4"></canvas></div>
+      </div>
+    </div>
+
+    <div class="bgrid" style="margin-top:14px">
+      <div class="panel">
+        <h3>Movimiento de tickets entre niveles</h3>
+        <p class="cap" data-cap="movimiento">De 198 que cambiaron de nivel tras la asignación inicial</p>
+        <div class="row"><span class="k"><span class="pill muted">Normal</span> Escalamiento ascendente</span><span class="v" data-row="mov-esc"></span></div>
+        <div class="row"><span class="k"><span class="pill warn">Alerta</span> Rebote lateral / hacia atrás</span><span class="v" data-row="mov-reb"></span></div>
+        <div class="note">El rebote lateral (ej. N3 desarrollo → N2 terreno por falla de equipo) alimenta la <strong>precisión de diagnóstico inicial</strong>. El escalamiento ascendente por feedback del cliente es flujo normal.</div>
+      </div>
+      <div class="panel">
+        <h3>Tendencia de calidad · 6 meses</h3>
+        <p class="cap" data-cap="trend">SLA resolución y FCR — la alerta vive aquí</p>
+        <div class="legend">
+          <span><span class="sw" style="background:#2f6bd6"></span>SLA resolución</span>
+          <span><span class="sw" style="background:#1d9e75"></span>FCR</span>
+          <span><span class="sw" style="background:#d64545;height:2px;border-radius:0;width:14px"></span>Meta 90%</span>
+        </div>
+        <div class="chartbox" style="height:210px"><canvas id="chTrend" role="img" aria-label="Tendencia de SLA de resolución y FCR en los últimos meses con meta 90%"></canvas></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Prototipo de prueba · datos simulados · layout: overview en viewport (Shneiderman) + jerarquía visual (Few) + patrones ITSM.</footer>
+
+</div>
+
+<script>
+(function(){
+  Chart.defaults.font.family="'Inter',sans-serif";
+  Chart.defaults.font.size=11.5;
+  Chart.defaults.color='#6b7280';
+  var grid='#eceef1', pct=function(v){return v+'%';};
+
+  /* ---------- 1. CAPA DE DATOS (una sola fuente de verdad por periodo) ---------- */
+  var PERIODOS = ['2026-01','2026-02','2026-03','2026-04','2026-05','2026-06'];
+  var PERIODO_ACTUAL = PERIODOS[PERIODOS.length-1]; // '2026-06'
+  var META_SLA = 90;
+  var MES_LARGO = {'2026-01':'Enero','2026-02':'Febrero','2026-03':'Marzo','2026-04':'Abril','2026-05':'Mayo','2026-06':'Junio'};
+  var MES_CORTO = {'2026-01':'Ene','2026-02':'Feb','2026-03':'Mar','2026-04':'Abr','2026-05':'May','2026-06':'Jun'};
+  var ETIQUETAS_MES = {};
+  PERIODOS.forEach(function(p){ ETIQUETAS_MES[p] = MES_LARGO[p] + ' 2026'; });
+
+  // Campos atómicos por mes. Invariantes del mock:
+  //   canal.correo+canal.telefono === recibidos · tipo.incidentes+tipo.peticiones === recibidos
+  //   modelo.n1+n2+n3 === 100 · movimiento.escalamiento+rebote === escalamientos
+  //   series slaResolucion/fcr reproducen la tendencia histórica de 6 meses
+  var DATA = {
+    '2026-01':{ recibidos:1085, slaResolucion:86, fcr:68, precisionDiagnostico:92.1,
+      slaRespuesta:88, reruteoLateral:6.0, csat:null,
+      resueltos:1058, backlog:210, mttr:14.2, escalamientos:184,
+      canal:{correo:690, telefono:395}, modelo:{n1:68, n2:23, n3:9},
+      slaPrioridad:{p1:97, p2:91, p3:84, p4:88}, tipo:{incidentes:495, peticiones:590},
+      movimiento:{escalamiento:142, rebote:42} },
+    '2026-02':{ recibidos:1120, slaResolucion:87, fcr:69, precisionDiagnostico:92.8,
+      slaRespuesta:89, reruteoLateral:5.8, csat:null,
+      resueltos:1092, backlog:198, mttr:13.8, escalamientos:179,
+      canal:{correo:715, telefono:405}, modelo:{n1:69, n2:22, n3:9},
+      slaPrioridad:{p1:98, p2:92, p3:85, p4:89}, tipo:{incidentes:502, peticiones:618},
+      movimiento:{escalamiento:140, rebote:39} },
+    '2026-03':{ recibidos:1098, slaResolucion:91, fcr:70, precisionDiagnostico:93.5,
+      slaRespuesta:92, reruteoLateral:4.9, csat:null,
+      resueltos:1075, backlog:185, mttr:13.1, escalamientos:176,
+      canal:{correo:700, telefono:398}, modelo:{n1:70, n2:22, n3:8},
+      slaPrioridad:{p1:100, p2:93, p3:90, p4:93}, tipo:{incidentes:489, peticiones:609},
+      movimiento:{escalamiento:138, rebote:38} },
+    '2026-04':{ recibidos:1150, slaResolucion:90, fcr:71, precisionDiagnostico:94.2,
+      slaRespuesta:90, reruteoLateral:5.3, csat:null,
+      resueltos:1127, backlog:176, mttr:12.9, escalamientos:190,
+      canal:{correo:742, telefono:408}, modelo:{n1:72, n2:20, n3:8},
+      slaPrioridad:{p1:99, p2:94, p3:88, p4:91}, tipo:{incidentes:512, peticiones:638},
+      movimiento:{escalamiento:150, rebote:40} },
+    '2026-05':{ recibidos:1180, slaResolucion:90, fcr:71, precisionDiagnostico:94.9,
+      slaRespuesta:91, reruteoLateral:5.1, csat:null,
+      resueltos:1148, backlog:168, mttr:12.6, escalamientos:187,
+      canal:{correo:760, telefono:420}, modelo:{n1:71, n2:21, n3:8},
+      slaPrioridad:{p1:100, p2:95, p3:86, p4:90}, tipo:{incidentes:521, peticiones:659},
+      movimiento:{escalamiento:149, rebote:38} },
+    '2026-06':{ recibidos:1247, slaResolucion:88, fcr:75, precisionDiagnostico:96.6,
+      slaRespuesta:94, reruteoLateral:3.4, csat:null,
+      resueltos:1221, backlog:142, mttr:11.4, escalamientos:198,
+      canal:{correo:811, telefono:436}, modelo:{n1:75, n2:18, n3:7},
+      slaPrioridad:{p1:100, p2:96, p3:89, p4:92}, tipo:{incidentes:549, peticiones:698},
+      movimiento:{escalamiento:156, rebote:42} }
+  };
+
+  /* ---------- Formateo es-CL y helpers de delta ---------- */
+  var NF = {0:new Intl.NumberFormat('es-CL'), 1:new Intl.NumberFormat('es-CL',{minimumFractionDigits:1,maximumFractionDigits:1})};
+  function fmtNum(n,dec){ return (NF[dec]||NF[0]).format(n); }
+  function fmtInt(n){ return NF[0].format(n); }
+  function fmtPct(n,dec){ return fmtNum(n,dec||0)+'%'; }
+  function fmtHrs(n){ return fmtNum(n,1)+' h'; }
+  function signo(n){ return n>0?'+':(n<0?'−':''); }            // − = signo menos
+  function fmtSigned(diff,dec){ return signo(diff)+fmtNum(Math.abs(diff),dec||0); }
+
+  // Delta principal (tarjetas KPI): devuelve span con color + texto de referencia opcional.
+  function deltaHTML(cur, ref, cfg){
+    cfg = cfg || {};
+    if(cur==null || ref==null) return '<span class="neutral">—</span>';
+    var diff = cur - ref, flat = Math.abs(diff) < (cfg.eps||0.05), mag;
+    if(cfg.kind==='relativePct')      mag = fmtSigned((cur-ref)/ref*100, 1) + '%';
+    else if(cfg.kind==='points')      mag = fmtSigned(diff, cfg.dec||0) + ' pts';
+    else                              mag = fmtSigned(diff, cfg.dec||0);
+    var arrow = flat ? '' : (diff>0 ? '▲ ' : '▼ ');
+    var cls;
+    if(flat) cls='neutral';
+    else { var good = cfg.lowerBetter ? diff<0 : diff>0; cls = good ? (diff>0?'up-good':'down-good') : (diff>0?'up-bad':'down-bad'); }
+    var refTxt = cfg.refText ? ' <span class="neutral">'+cfg.refText+'</span>' : '';
+    return '<span class="'+cls+'">'+arrow+mag+'</span>'+refTxt;
+  }
+  // Delta compacto (filas): <small> con flecha + magnitud, sin unidad.
+  function deltaSmall(cur, ref, cfg){
+    cfg = cfg || {};
+    if(cur==null || ref==null) return '';
+    var diff = cur - ref, flat = Math.abs(diff) < (cfg.eps||0.05);
+    var arrow = flat ? '' : (diff>0 ? '▲' : '▼');
+    var cls;
+    if(flat) cls='neutral';
+    else { var good = cfg.lowerBetter ? diff<0 : diff>0; cls = good ? (diff>0?'up-good':'down-good') : (diff>0?'up-bad':'down-bad'); }
+    return ' <small class="'+cls+'">'+arrow+fmtSigned(diff, cfg.dec||0)+'</small>';
+  }
+
+  /* ---------- Derivaciones ---------- */
+  function periodoAnterior(p){ return PERIODOS[PERIODOS.indexOf(p)-1] || null; }
+  function ventana6(p){ var i = PERIODOS.indexOf(p); return PERIODOS.slice(Math.max(0,i-5), i+1); }
+  function serieTendencia(p){
+    var v = ventana6(p);
+    return { periodos:v, labels:v.map(function(x){return MES_CORTO[x];}),
+             sla:v.map(function(x){return DATA[x].slaResolucion;}),
+             fcr:v.map(function(x){return DATA[x].fcr;}),
+             meta:v.map(function(){return META_SLA;}) };
+  }
+
+  /* ---------- 2. GRÁFICOS (se crean una vez; render() actualiza la data) ---------- */
+  var $ = function(id){ return document.getElementById(id); };
+  var slaCompareRef = null; // {label, data:[p1..p4]} para el tooltip en modo Comparar
+  var charts = {};
+
+  charts.tipo = new Chart($('chTipo'),{type:'doughnut',
+    data:{labels:['Incidentes','Peticiones'],datasets:[{data:[0,0],backgroundColor:['#d85a30','#6b63cf'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{display:false}}}});
+
+  charts.canal = new Chart($('chCanal'),{type:'doughnut',
+    data:{labels:['Correo','Teléfono'],datasets:[{data:[0,0],backgroundColor:['#2f6bd6','#1d9e75'],borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{display:false}}}});
+
+  charts.modelo = new Chart($('chModelo'),{type:'bar',
+    data:{labels:['N1 · primer nivel','N2 · terreno','N3 · desarrollo'],datasets:[
+      {label:'',data:[0,0,0],backgroundColor:'#9aa1ad',borderRadius:5,maxBarThickness:32},
+      {label:'',data:[0,0,0],backgroundColor:'#2f6bd6',borderRadius:5,maxBarThickness:32}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{beginAtZero:true,max:100,ticks:{callback:pct},grid:{color:grid}},x:{grid:{display:false}}},
+      plugins:{legend:{display:false}}}});
+
+  charts.sla = new Chart($('chSla'),{type:'bar',
+    data:{labels:['P1','P2','P3','P4'],datasets:[{data:[0,0,0,0],backgroundColor:[],borderRadius:5,maxBarThickness:44}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{beginAtZero:true,max:100,ticks:{callback:pct},grid:{color:grid}},x:{grid:{display:false}}},
+      plugins:{legend:{display:false},tooltip:{callbacks:{label:function(c){
+        var s = c.parsed.y+'% (meta '+META_SLA+'%)';
+        if(slaCompareRef){ s += ' · '+slaCompareRef.label+': '+slaCompareRef.data[c.dataIndex]+'%'; }
+        return s;
+      }}}}}});
+
+  charts.trend = new Chart($('chTrend'),{type:'line',
+    data:{labels:[],datasets:[
+      {label:'SLA resolución',data:[],borderColor:'#2f6bd6',backgroundColor:'transparent',tension:.3,pointRadius:3,pointBackgroundColor:'#2f6bd6'},
+      {label:'FCR',data:[],borderColor:'#1d9e75',backgroundColor:'transparent',tension:.3,pointRadius:3,pointBackgroundColor:'#1d9e75'},
+      {label:'Meta',data:[],borderColor:'#d64545',borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      scales:{y:{min:60,max:100,ticks:{callback:pct},grid:{color:grid}},x:{grid:{display:false}}},
+      plugins:{legend:{display:false}}}});
+
+  /* ---------- 3. ESTADO + RENDER ---------- */
+  var state = { modo:'actual', periodo:PERIODO_ACTUAL, a:periodoAnterior(PERIODO_ACTUAL), b:PERIODO_ACTUAL };
+
+  function setVal(kpi, html){ var e=document.querySelector('[data-kpi="'+kpi+'"] .val'); if(e) e.innerHTML = html; }
+  function setDelta(kpi, html){ var e=document.querySelector('[data-kpi="'+kpi+'"] .delta'); if(e) e.innerHTML = html; }
+  function setRow(name, html){ var e=document.querySelector('[data-row="'+name+'"]'); if(e) e.innerHTML = html; }
+  function setLeg(name, html){ var e=document.querySelector('[data-leg="'+name+'"]'); if(e) e.innerHTML = html; }
+
+  function renderKpis(p, ref){
+    var d = DATA[p], r = DATA[ref] || {};
+    setVal('recibidos', fmtInt(d.recibidos));
+    setDelta('recibidos', deltaHTML(d.recibidos, r.recibidos, {kind:'relativePct', refText: r.recibidos!=null?('vs '+fmtInt(r.recibidos)):''}));
+
+    setVal('slaResolucion', fmtPct(d.slaResolucion));
+    setDelta('slaResolucion', deltaHTML(d.slaResolucion, r.slaResolucion, {kind:'points', refText:'meta '+META_SLA+'%'}));
+    var card = document.querySelector('[data-kpi="slaResolucion"]');
+    var alerta = d.slaResolucion < META_SLA;
+    card.classList.toggle('alert', alerta);
+    card.classList.toggle('ok', !alerta);
+    document.querySelector('[data-pill="sla"]').hidden = !alerta;
+
+    setVal('fcr', fmtPct(d.fcr));
+    setDelta('fcr', deltaHTML(d.fcr, r.fcr, {kind:'points', refText: r.fcr!=null?('vs '+fmtPct(r.fcr)):''}));
+
+    setVal('precisionDiagnostico', fmtPct(d.precisionDiagnostico, 1));
+    setDelta('precisionDiagnostico', deltaHTML(d.precisionDiagnostico, r.precisionDiagnostico, {kind:'points', dec:1, refText: r.precisionDiagnostico!=null?('vs '+fmtPct(r.precisionDiagnostico,1)):''}));
+  }
+
+  function renderProxies(p, ref){
+    var d = DATA[p], r = DATA[ref] || {};
+    setRow('slaRespuesta', fmtPct(d.slaRespuesta) + deltaSmall(d.slaRespuesta, r.slaRespuesta, {}));
+    setRow('fcrN1', fmtPct(d.fcr) + deltaSmall(d.fcr, r.fcr, {}));
+    setRow('reruteo', fmtPct(d.reruteoLateral, 1) + deltaSmall(d.reruteoLateral, r.reruteoLateral, {dec:1, lowerBetter:true}));
+    setRow('csat', d.csat==null
+      ? '<span style="color:var(--hint)">—</span> <small class="neutral">encuesta</small>'
+      : fmtPct(d.csat, 1) + deltaSmall(d.csat, r.csat, {dec:1}));
+  }
+
+  function renderCapacidad(p, ref){
+    var d = DATA[p], r = DATA[ref] || {};
+    setRow('resueltos', fmtInt(d.resueltos) + ' <small class="neutral">' + Math.round(d.resueltos/d.recibidos*100) + '%</small>');
+    setRow('backlog', fmtInt(d.backlog) + deltaSmall(d.backlog, r.backlog, {lowerBetter:true}));
+    setRow('mttr', fmtHrs(d.mttr) + deltaSmall(d.mttr, r.mttr, {dec:1, lowerBetter:true}));
+    setRow('escalamientos', fmtInt(d.escalamientos) + ' <small class="neutral">' + fmtNum(d.escalamientos/d.recibidos*100, 1) + '%</small>');
+  }
+
+  function renderMovimiento(p){
+    var d = DATA[p];
+    document.querySelector('[data-cap="movimiento"]').textContent =
+      'De ' + fmtInt(d.escalamientos) + ' que cambiaron de nivel tras la asignación inicial';
+    setRow('mov-esc', fmtInt(d.movimiento.escalamiento));
+    setRow('mov-reb', fmtInt(d.movimiento.rebote));
+  }
+
+  // Conteo + % para leyendas de doughnut; en modo Comparar añade delta vs referencia.
+  function legCount(cur, total, ref, isCompare){
+    var s = fmtInt(cur) + ' (' + Math.round(cur/total*100) + '%)';
+    if(isCompare && ref!=null){
+      var diff = cur - ref, cls = diff>=0 ? 'up-good' : 'down-bad';
+      s += ' <small class="'+cls+'">' + (diff>=0?'▲':'▼') + fmtSigned(diff,0) + '</small>';
+    }
+    return s;
+  }
+
+  function updateCharts(primary, ref, isCompare){
+    var d = DATA[primary], r = DATA[ref] || null;
+
+    // Tipo de requerimiento (doughnut)
+    var tp = d.tipo, tpTot = tp.incidentes + tp.peticiones;
+    charts.tipo.data.datasets[0].data = [tp.incidentes, tp.peticiones];
+    charts.tipo.update();
+    setLeg('tipo-inc', legCount(tp.incidentes, tpTot, r?r.tipo.incidentes:null, isCompare));
+    setLeg('tipo-pet', legCount(tp.peticiones, tpTot, r?r.tipo.peticiones:null, isCompare));
+
+    // Canal de ingreso (doughnut)
+    var c = d.canal, cTot = c.correo + c.telefono;
+    charts.canal.data.datasets[0].data = [c.correo, c.telefono];
+    charts.canal.update();
+    setLeg('canal-correo', legCount(c.correo, cTot, r?r.canal.correo:null, isCompare));
+    setLeg('canal-tel', legCount(c.telefono, cTot, r?r.canal.telefono:null, isCompare));
+
+    // Distribución por modelo (bar agrupado: gris=ref, azul=primary)
+    var dm = d.modelo, rm = r ? r.modelo : null;
+    charts.modelo.data.datasets[0].data = rm ? [rm.n1, rm.n2, rm.n3] : [];
+    charts.modelo.data.datasets[0].label = ref ? ETIQUETAS_MES[ref] : '';
+    charts.modelo.data.datasets[1].data = [dm.n1, dm.n2, dm.n3];
+    charts.modelo.data.datasets[1].label = ETIQUETAS_MES[primary];
+    charts.modelo.update();
+    setLeg('modelo-ref', ref ? MES_LARGO[ref] : '—');
+    setLeg('modelo-cur', MES_LARGO[primary]);
+
+    // SLA por prioridad (bar coloreado por meta; tooltip muestra referencia en Comparar)
+    var s = d.slaPrioridad, arr = [s.p1, s.p2, s.p3, s.p4];
+    charts.sla.data.datasets[0].data = arr;
+    charts.sla.data.datasets[0].backgroundColor = arr.map(function(v){ return v>=META_SLA ? '#1d9e75' : '#d64545'; });
+    slaCompareRef = (isCompare && r) ? {label: MES_CORTO[ref], data:[r.slaPrioridad.p1, r.slaPrioridad.p2, r.slaPrioridad.p3, r.slaPrioridad.p4]} : null;
+    charts.sla.update();
+
+    // Tendencia (línea de 6 meses terminando en el periodo final)
+    var trendEnd = (isCompare && ref) ? (PERIODOS.indexOf(ref) > PERIODOS.indexOf(primary) ? ref : primary) : primary;
+    var t = serieTendencia(trendEnd);
+    charts.trend.data.labels = t.labels;
+    charts.trend.data.datasets[0].data = t.sla;
+    charts.trend.data.datasets[1].data = t.fcr;
+    charts.trend.data.datasets[2].data = t.meta;
+    if(isCompare && ref){
+      var iA = t.periodos.indexOf(ref), iB = t.periodos.indexOf(primary);
+      var resalta = function(k){ return (k===iA || k===iB) ? 6 : 3; };
+      charts.trend.data.datasets[0].pointRadius = t.periodos.map(function(_,k){ return resalta(k); });
+      charts.trend.data.datasets[1].pointRadius = t.periodos.map(function(_,k){ return resalta(k); });
+    } else {
+      charts.trend.data.datasets[0].pointRadius = 3;
+      charts.trend.data.datasets[1].pointRadius = 3;
+    }
+    charts.trend.update();
+  }
+
+  function updateContextLabels(primary, ref, isCompare){
+    document.querySelector('[data-cap="tipo"]').textContent = 'Incidentes vs peticiones · ' + ETIQUETAS_MES[primary];
+    document.querySelector('[data-cap="sla"]').textContent = ETIQUETAS_MES[primary] + ' · meta ' + META_SLA + '%';
+    document.querySelector('[data-cap="trend"]').textContent = (isCompare && ref)
+      ? 'SLA resolución y FCR — ' + MES_CORTO[ref] + ' vs ' + MES_CORTO[primary]
+      : 'SLA resolución y FCR — la alerta vive aquí';
+  }
+
+  function render(){
+    var isCompare = state.modo === 'comparar';
+    var primary = isCompare ? state.b : state.periodo;
+    var ref = isCompare ? state.a : periodoAnterior(primary);
+    renderKpis(primary, ref);
+    renderProxies(primary, ref);
+    renderCapacidad(primary, ref);
+    renderMovimiento(primary);
+    updateCharts(primary, ref, isCompare);
+    updateContextLabels(primary, ref, isCompare);
+  }
+
+  /* ---------- 4. CONTROLES (toggle + selectores) ---------- */
+  function fillSelect(sel, selected){
+    sel.innerHTML = '';
+    PERIODOS.slice().reverse().forEach(function(p){
+      var o = document.createElement('option');
+      o.value = p; o.textContent = ETIQUETAS_MES[p];
+      if(p === selected) o.selected = true;
+      sel.appendChild(o);
+    });
+  }
+
+  document.querySelectorAll('.seg-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      state.modo = btn.dataset.modo;
+      document.querySelectorAll('.seg-btn').forEach(function(b){
+        var on = b === btn;
+        b.classList.toggle('is-active', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      var compare = state.modo === 'comparar';
+      $('selPeriodo').hidden = compare;
+      document.querySelector('.cmp').hidden = !compare;
+      render();
+    });
+  });
+  $('selPeriodo').addEventListener('change', function(e){ state.periodo = e.target.value; render(); });
+  $('selA').addEventListener('change', function(e){ state.a = e.target.value; render(); });
+  $('selB').addEventListener('change', function(e){ state.b = e.target.value; render(); });
+
+  fillSelect($('selPeriodo'), state.periodo);
+  fillSelect($('selA'), state.a);
+  fillSelect($('selB'), state.b);
+  render();
+})();
+</script>
+</body>
+</html>
